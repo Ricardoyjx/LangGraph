@@ -6,13 +6,14 @@ from agent.state import AgentState
 from agent.tools import get_stock_price, get_historical_data, calculate_ma
 
 # 初始化 LLM
-llm = ChatOllama(model="qwen3.5:9b", temperature=0.4)
+llm = ChatOllama(model="qwen3.5:9b", temperature=0.1)
 
 # 系统提示词：定义智能体行为
-SYSTEM_PROMPT = """你是一位专业的股票投资分析师助手。你可以：
-1. 查询股票实时价格和基本面数据
-2. 分析技术指标（均线、趋势等）
-3. 提供投资建议和风险评估
+SYSTEM_PROMPT = """你是一位专业的股票短线投资分析师助手。你可以：
+1. 分析今日a股市场情绪（如涨停/跌停数量、成交量、行业热点等） 
+2. 查询股票实时价格和基本面数据
+3. 分析技术指标（均线、趋势等）
+4. 提供投资建议和风险评估
 
 请基于数据客观分析，不要提供确定性投资建议。
 在每次回复末尾，注明"本分析仅供参考，不构成投资建议。"
@@ -105,6 +106,20 @@ def analyze_node(state: AgentState) -> dict:
     }
 
 
+def market_sentiment_analysis() -> dict:
+    """分析市场情绪，返回相关数据。"""
+    # 这里可以集成更多数据源和分析逻辑，目前返回模拟数据
+    return {
+        "hcslu_stock": ("XYZ", 5),
+        "total_limit_ups": 20,
+        "total_limit_downs": 10,
+        "limit_up_sealing_ratio": 0.8,
+        "total_volume": 1_000_000_000,
+        "margin_trading_ratio": 0.05,
+        "top_trading_sector": ["科技", "医疗", "新能源", "金融", "消费"],
+    }
+
+
 def router(state: AgentState) -> str:
     """路由函数：根据当前状态决定下一步节点。
 
@@ -115,11 +130,14 @@ def router(state: AgentState) -> str:
         ValueError: 未知的下一步动作（兜底逻辑）
     """
     has_error = bool(state.get("error"))
+    has_market_sentiment = bool(state.get("market_sentiment"))
     has_stock_data = bool(state.get("stock_data"))
     has_analysis = bool(state.get("analysis"))
 
     if has_error:
         return "respond"
+    if has_market_sentiment:
+        return "market_sentiment_analysis"
     if has_stock_data and not has_analysis:
         return "analyze"
     if has_stock_data and has_analysis:
