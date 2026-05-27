@@ -4,7 +4,13 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from agent.nodes import analyze_node, call_model, router, stock_query_node
+from agent.nodes import (
+    analyze_node,
+    call_model,
+    router,
+    stock_query_node,
+    market_sentiment_analysis,
+)
 from agent.state import AgentState
 
 
@@ -24,6 +30,7 @@ def build_graph(
 
     # 注册节点
     workflow.add_node("call_model", call_model)
+    workflow.add_node("market_sentiment_analysis", market_sentiment_analysis)
     workflow.add_node("stock_query", stock_query_node)
     workflow.add_node("analyze", analyze_node)
 
@@ -34,6 +41,7 @@ def build_graph(
             "call_model": "call_model",
             "stock_query": "stock_query",
             "analyze": "analyze",
+            "market_sentiment_analysis": "market_sentiment_analysis",
             "respond": END,
         },
     )
@@ -44,6 +52,20 @@ def build_graph(
         router,
         {
             "call_model": "call_model",
+            "market_sentiment_analysis": "market_sentiment_analysis",
+            "stock_query": "stock_query",
+            "analyze": "analyze",
+            "respond": END,
+        },
+    )
+
+    # 边：market_sentiment_analysis -> 路由
+    workflow.add_conditional_edges(
+        "market_sentiment_analysis",
+        router,
+        {
+            "call_model": "call_model",
+            "market_sentiment_analysis": "market_sentiment_analysis",
             "stock_query": "stock_query",
             "analyze": "analyze",
             "respond": END,
@@ -56,6 +78,7 @@ def build_graph(
         router,
         {
             "call_model": "call_model",
+            "market_sentiment_analysis": "market_sentiment_analysis",
             "stock_query": "stock_query",
             "analyze": "analyze",
             "respond": END,
@@ -63,7 +86,7 @@ def build_graph(
     )
 
     # 边：analyze -> 回复
-    workflow.add_edge("analyze", END)
+    # workflow.add_edge("analyze", END)
 
     # 持久化（不传则由 langgraph 平台自动管理）
     if checkpointer:
