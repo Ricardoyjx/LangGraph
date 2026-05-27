@@ -1,7 +1,7 @@
 [project]
 name = "agent"
 version = "0.0.1"
-description = "Starter template for making a new agent LangGraph."
+description = "股票投资金融智能体助手 - LangGraph Agent"
 authors = [
     { name = "William Fu-Hinthorn", email = "13333726+hinthornw@users.noreply.github.com" },
 ]
@@ -9,6 +9,8 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = [
+    "yfinance>=0.2.0",
+    "pandas>=2.0.0",
     "langchain-ollama>=1.1.0",
     "langgraph>=1.0.0",
     "python-dotenv>=1.0.1",
