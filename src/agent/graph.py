@@ -1,6 +1,6 @@
 """股票投资智能体 - LangGraph 图定义。"""
 
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -8,8 +8,14 @@ from agent.nodes import analyze_node, call_model, router, stock_query_node
 from agent.state import AgentState
 
 
-def build_graph() -> CompiledStateGraph:
+def build_graph(
+    checkpointer: BaseCheckpointSaver | None = None,
+) -> CompiledStateGraph:
     """构建股票投资智能体图。
+
+    Args:
+        checkpointer: 持久化检查点。当通过 langgraph dev 部署时不传，
+                      平台会自动处理；本地直接调用时可传入 MemorySaver()。
 
     Returns:
         编译好的 StateGraph 实例
@@ -59,10 +65,11 @@ def build_graph() -> CompiledStateGraph:
     # 边：analyze -> 回复
     workflow.add_edge("analyze", END)
 
-    # 持久化
-    checkpointer = MemorySaver()
+    # 持久化（不传则由 langgraph 平台自动管理）
+    if checkpointer:
+        return workflow.compile(checkpointer=checkpointer)
 
-    return workflow.compile(checkpointer=checkpointer)
+    return workflow.compile()
 
 
 graph = build_graph()
