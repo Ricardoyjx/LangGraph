@@ -30,22 +30,15 @@ def get_stock_daily(symbol: str) -> dict:
 
     if df is None or df.empty:
         print("获取股票数据失败，请检查Token、股票代码格式或积分权限！")
-        # 这里可以返回一个默认值或者抛出更友好的提示
-    else:
-        # 只有当 df 有数据时，再执行 iloc 提取操作
-        price = df.get("close").iloc[
-            -1
-        ]  # 注意：Tushare返回的日线字段通常是 'close' 而不是 '收盘'
-        print(f"最新收盘价: {price}")
 
     return {
         "股票代码": symbol.upper(),
         # "股票名称": stock_info["name"],
         "收盘价": float(df.get("close").iloc[-1]),
         "涨跌额": float(df.get("change", 0.0).iloc[-1]),
-        "涨跌幅": float(df.get("pct_chg", 0.0).iloc[-1]),
-        "成交额（手）": int(df.get("vol", 0).iloc[-1]),
-        "成交量": float(df.get("amount", 0.0).iloc[-1]),
+        "涨跌幅": f"{float(df.get('pct_chg', 0.0).iloc[-1]):.2f}%",
+        "成交额（万手）": f"{int(df.get("vol", 0).iloc[-1])/10000:.2f}",
+        "成交量(亿元)": f"{float(df.get("amount", 0.0).iloc[-1])/100000:.2f}",
     }
 
 
@@ -104,7 +97,7 @@ def search_stock(query: str) -> list[dict]:
 if __name__ == "__main__":
 
     try:
-        result = get_stock_price("002015")
+        result = get_stock_daily("002015")
         print(result)
     except ValueError as e:
         print(f"错误: {e}")
