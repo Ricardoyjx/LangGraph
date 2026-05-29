@@ -1,7 +1,12 @@
 """股票数据查询工具。"""
 
 import pandas as pd
+import akshare as ak
 import yfinance as yf
+import time
+import requests
+
+from typing import Optional
 
 
 def get_stock_price(symbol: str) -> dict:
@@ -16,20 +21,38 @@ def get_stock_price(symbol: str) -> dict:
     Raises:
         ValueError: 股票代码无效或查询失败
     """
-    ticker = yf.Ticker(symbol)
-    info = ticker.info
+    # 获取当前时间格式化为 YYYYMMDD
+    today = time.strftime("%Y%m%d")
 
-    if not info or "regularMarketPrice" not in info:
-        raise ValueError(f"未能获取股票 {symbol} 的数据")
+    try:
+        # 尝试获取数据
+        df = ak.stock_zh_a_hist(
+            symbol=symbol,
+            period="daily",
+            start_date=today,
+            end_date=today,
+            adjust="",
+            timeout=10,  # 设置超时时间
+        )
 
+    except Exception as e:
+        raise ValueError(f"获取股票数据时发生未知错误: {e}")
+
+    if df.empty:
+        raise ValueError(
+            f"未能获取股票 {symbol} 的数据，可能原因：\n1. 股票代码不正确\n2. 当天没有交易数据\n3. 股票已停牌"
+        )
+
+    # 取第一行数据（最新一天的数据）
+    row = df.iloc[0]
     return {
         "symbol": symbol.upper(),
-        "name": info.get("longName", info.get("shortName", symbol)),
-        "price": info.get("regularMarketPrice", 0.0),
-        "change_pct": info.get("regularMarketChangePercent", 0.0) * 100,
-        "volume": info.get("regularMarketVolume", 0),
-        "market_cap": info.get("marketCap", 0.0),
-        "pe_ratio": info.get("trailingPE", info.get("forwardPE", None)),
+        # "name": row.get("longName", row.get("shortName", symbol)),
+        "price": row.get("收盘"),
+        "change_pct": row.get("涨跌幅", 0.0) * 100,
+        "volume": row.get("成交量", 0),
+        "market_cap": row.get("marketCap", 0.0),
+        "pe_ratio": row.get("trailingPE", row.get("forwardPE", None)),
     }
 
 
@@ -83,3 +106,12 @@ def search_stock(query: str) -> list[dict]:
             }
         ]
     return []
+
+
+if __name__ == "__main__":
+
+    try:
+        result = get_stock_price("002015")
+        print(result)
+    except ValueError as e:
+        print(f"错误: {e}")
