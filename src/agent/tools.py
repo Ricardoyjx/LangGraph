@@ -4,13 +4,15 @@ from dotenv import load_dotenv
 import pandas as pd
 import tushare as ts
 import akshare as ak
-import time
-import os
-import logging
+import time, re, os, logging, glob
+from datetime import datetime, timedelta
 
 load_dotenv()
 ts_token = os.environ.get("TS_TOKEN")
 logger = logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
 
 
 def get_stock_daily(symbol: str) -> dict:
@@ -88,9 +90,6 @@ def search_stock(query: str) -> list[dict]:
 
 def daily_update_all_stocks():
     # 读取static文件夹下是否有all_stocks开头的文件
-    import glob
-    import re
-    from datetime import datetime, timedelta
 
     static_dir = os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "static")
@@ -144,14 +143,40 @@ def get_stocks_mapping():
     Returns:
         包含所有股票代码和名称的列表
     """
+    # 1. 查找 static 文件夹下是否有 stocks_mapping 文件
+    static_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "static")
+    )
+    pattern = os.path.join(static_dir, "stocks_mapping.csv")
+    # 如果存在则直接读取 不存在调用save_all_stocks()函数获取数据并保存
+    if os.path.exists(pattern):
+        logger.info(f"找到股票映射文件: {pattern}，正在读取...")
+        df = pd.read_csv(pattern)
+        return df.to_dict(orient="records")
+    else:
+        logger.info("未找到股票映射文件，正在获取并保存...")
+        save_all_stocks()
+        df = pd.read_csv(pattern)
+        return df.to_dict(orient="records")
 
+
+def save_all_stocks():
+    """获取所有 A 股股票列表，并保存为 CSV 文件。
+    通过 akshare 获取 A 股全量股票代码和名称，保存至 static/all_stocks.csv。
+    Returns:
+        包含所有股票代码和名称的列表
+    """
     try:
-        stock_list = ak.stock_zh_a_spot()
+        # 通过 akshare 获取 A 股全量股票代码和名称，保存至 data/all_stocks.csv。
+        stock_list = ak.stock_info_a_code_name()
         if stock_list is None or stock_list.empty:
             raise ValueError("获取股票列表失败，请检查网络连接")
 
         result = [
-            {"symbol": row["代码"], "name": row["名称"], "最新价": row["最新价"]}
+            {
+                "symbol": row["code"],
+                "name": row["name"],
+            }
             for _, row in stock_list.iterrows()
         ]
 
@@ -162,7 +187,7 @@ def get_stocks_mapping():
             "..",
             "..",
             "static",
-            f"all_stocks_{time.strftime('%Y-%m-%d')}.csv",
+            f"stocks_mapping.csv",
         )
         os.makedirs(os.path.dirname(csv_path), exist_ok=True)
         df.to_csv(csv_path, index=False, encoding="utf-8-sig")
@@ -170,3 +195,8 @@ def get_stocks_mapping():
     except Exception as e:
         print(f"获取股票列表异常: {e}")
         raise
+
+
+if __name__ == "__main__":
+
+    get_stocks_mapping()
