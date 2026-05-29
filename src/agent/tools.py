@@ -3,15 +3,19 @@
 from dotenv import load_dotenv
 import pandas as pd
 import tushare as ts
+import akshare as ak
 import time
 import os
+
+load_dotenv()
+ts_token = os.environ.get("TS_TOKEN")
 
 
 def get_stock_daily(symbol: str) -> dict:
     """获取股票实时价格信息。
 
     Args:
-        symbol: 股票代码，如 "AAPL" 或 "0700.HK"
+        symbol: 股票代码，如 "002015"
 
     Returns:
         包含价格信息的字典
@@ -19,26 +23,47 @@ def get_stock_daily(symbol: str) -> dict:
     Raises:
         ValueError: 股票代码无效或查询失败
     """
-    load_dotenv()
-    ts_token = os.environ.get("TS_TOKEN")
+
     pro = ts.pro_api(ts_token)
 
     # 获取当前时间格式化为 YYYYMMDD
     today = time.strftime("%Y%m%d")
 
-    df = pro.daily(ts_code="002015.SZ", start_date=today, end_date=today)
+    # 拼接 tushare 格式的股票代码（6位数字 + 后缀）
+    code = symbol.strip()
+    if code.startswith("6"):
+        ts_code = f"{code}.SH"
+    else:
+        ts_code = f"{code}.SZ"
+
+    df = pro.daily(ts_code=ts_code, start_date=today, end_date=today)
 
     if df is None or df.empty:
-        print("获取股票数据失败，请检查Token、股票代码格式或积分权限！")
+        raise ValueError(
+            f"获取股票数据失败，请检查Token、股票代码格式或积分权限！股票代码: {ts_code}"
+        )
+
+    close_series = df.get("close")
+    if close_series is None:
+        raise ValueError(f"返回数据中缺少 'close' 字段，股票代码: {ts_code}")
 
     return {
         "股票代码": symbol.upper(),
-        # "股票名称": stock_info["name"],
-        "收盘价": float(df.get("close").iloc[-1]),
-        "涨跌额": float(df.get("change", 0.0).iloc[-1]),
-        "涨跌幅": f"{float(df.get('pct_chg', 0.0).iloc[-1]):.2f}%",
-        "成交额（万手）": f"{int(df.get("vol", 0).iloc[-1])/10000:.2f}",
-        "成交量(亿元)": f"{float(df.get("amount", 0.0).iloc[-1])/100000:.2f}",
+        "收盘价": float(close_series.iloc[-1]),
+        "涨跌额": float(df["change"].iloc[-1]) if "change" in df.columns else 0.0,
+        "涨跌幅": (
+            f"{float(df['pct_chg'].iloc[-1]):.2f}%"
+            if "pct_chg" in df.columns
+            else "N/A"
+        ),
+        "成交额（万手）": (
+            f"{int(df['vol'].iloc[-1])/10000:.2f}" if "vol" in df.columns else "N/A"
+        ),
+        "成交量(亿元)": (
+            f"{float(df['amount'].iloc[-1])/100000:.2f}"
+            if "amount" in df.columns
+            else "N/A"
+        ),
     }
 
 
@@ -94,10 +119,47 @@ def search_stock(query: str) -> list[dict]:
     return []
 
 
+def get_all_stocks() -> list[dict]:
+    """获取所有 A 股股票列表，并保存为 CSV 文件。
+
+    通过 akshare 获取 A 股全量股票代码和名称，保存至 static/all_stocks.csv。
+
+    Returns:
+        包含所有股票代码和名称的列表
+    """
+    try:
+        stock_list = ak.stock_zh_a_spot()
+        if stock_list is None or stock_list.empty:
+            raise ValueError("获取股票列表失败，请检查网络连接")
+
+        result = [
+            {"symbol": row["代码"], "name": row["名称"], "最新价": row["最新价"]}
+            for _, row in stock_list.iterrows()
+        ]
+
+        # 保存为 CSV 文件,文件名带日期戳
+        df = pd.DataFrame(result)
+        csv_path = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+            "static",
+            f"all_stocks_{time.strftime('%Y-%m-%d')}.csv",
+        )
+        os.makedirs(os.path.dirname(csv_path), exist_ok=True)
+        df.to_csv(csv_path, index=False, encoding="utf-8-sig")
+        print(f"股票列表已保存至: {os.path.abspath(csv_path)}，共 {len(result)} 只股票")
+
+        return result
+    except Exception as e:
+        print(f"获取股票列表异常: {e}")
+        raise
+
+
 if __name__ == "__main__":
 
     try:
-        result = get_stock_daily("002015")
-        print(result)
+        result = get_all_stocks()
+        print(result[:5])
     except ValueError as e:
         print(f"错误: {e}")
