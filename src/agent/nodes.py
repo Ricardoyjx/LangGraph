@@ -1,12 +1,29 @@
 """智能体节点函数。"""
 
-from langchain_ollama import ChatOllama
-
+from langchain_openai import ChatOpenAI
+from dotenv import load_dotenv
+import logging
 from agent.state import AgentState
 from agent.tools import get_stock_price, get_historical_data, calculate_ma
+import os
+
+load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 # 初始化 LLM
-llm = ChatOllama(model="qwen3.5:9b", temperature=0.1)
+# from langchain_ollama import ChatOllama
+# llm = ChatOllama(model="qwen3.5:9b", temperature=0.1)
+
+# os读取.env中api_key
+api_key = os.environ.get("MIMO_API_KEY")
+
+llm = ChatOpenAI(
+    base_url="https://token-plan-cn.xiaomimimo.com/v1",
+    api_key=api_key,
+    model="mimo-v2.5-pro",
+    temperature=0.1,
+)
 
 # 系统提示词：定义智能体行为
 SYSTEM_PROMPT = """你是一位专业的股票短线投资分析师助手。你可以：
@@ -109,6 +126,8 @@ def analyze_node(state: AgentState) -> dict:
 def market_sentiment_analysis() -> dict:
     """分析市场情绪，返回相关数据。"""
     # 这里可以集成更多数据源和分析逻辑，目前返回模拟数据
+    logger.info("mock maker sentiment data...")
+
     return {
         "hcslu_stock": ("XYZ", 5),
         "total_limit_ups": 20,

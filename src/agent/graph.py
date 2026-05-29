@@ -14,9 +14,7 @@ from agent.nodes import (
 from agent.state import AgentState
 
 
-def build_graph(
-    checkpointer: BaseCheckpointSaver | None = None,
-) -> CompiledStateGraph:
+def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStateGraph:
     """构建股票投资智能体图。
 
     Args:
