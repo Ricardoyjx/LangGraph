@@ -77,9 +77,7 @@ def get_historical_data(symbol: str, period: str = "3mo") -> pd.DataFrame:
     Returns:
         包含 OHLCV 数据的 DataFrame
     """
-    ticker = yf.Ticker(symbol)
-    df = ticker.history(period=period)
-    return df
+    pass
 
 
 def calculate_ma(df: pd.DataFrame, window: int) -> float | None:
@@ -92,10 +90,7 @@ def calculate_ma(df: pd.DataFrame, window: int) -> float | None:
     Returns:
         最新移动平均值，数据不足时返回 None
     """
-    if df.empty or len(df) < window:
-        return None
-    ma = df["Close"].rolling(window=window).mean()
-    return float(ma.iloc[-1])
+    pass
 
 
 def search_stock(query: str) -> list[dict]:
@@ -107,16 +102,7 @@ def search_stock(query: str) -> list[dict]:
     Returns:
         匹配的股票列表
     """
-    ticker = yf.Ticker(query)
-    info = ticker.info
-    if info and "regularMarketPrice" in info:
-        return [
-            {
-                "symbol": query.upper(),
-                "name": info.get("longName", info.get("shortName", query)),
-            }
-        ]
-    return []
+    pass
 
 
 def get_all_stocks() -> list[dict]:
