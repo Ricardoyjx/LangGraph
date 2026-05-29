@@ -140,7 +140,3 @@ def get_all_stocks() -> list[dict]:
     except Exception as e:
         print(f"获取股票列表异常: {e}")
         raise
-
-
-if __name__ == "__main__":
-    pass
