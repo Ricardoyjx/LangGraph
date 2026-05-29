@@ -143,9 +143,4 @@ def get_all_stocks() -> list[dict]:
 
 
 if __name__ == "__main__":
-
-    try:
-        result = get_all_stocks()
-        print(result[:5])
-    except ValueError as e:
-        print(f"错误: {e}")
+    pass
