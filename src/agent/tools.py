@@ -7,7 +7,7 @@ import time
 import os
 
 
-def get_stock_price(symbol: str) -> dict:
+def get_stock_daily(symbol: str) -> dict:
     """获取股票实时价格信息。
 
     Args:
